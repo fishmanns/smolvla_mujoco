@@ -1,0 +1,3 @@
+#!/bin/zsh
+
+uv run mjpython -m src.sim_mujoco
