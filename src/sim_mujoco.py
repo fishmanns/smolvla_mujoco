@@ -6,7 +6,7 @@ from .world.env import _World, SO101Env
 
 
 def getEnv():
-    env_suite, = make_env("./src/world", trust_remote_code=True).values()
+    env_suite, = make_env("./world", trust_remote_code=True).values()
     env, = env_suite.values()
     return env
 

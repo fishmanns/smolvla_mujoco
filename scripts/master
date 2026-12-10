@@ -1,0 +1,7 @@
+#!/bin/zsh
+
+if [[ "$OSTYPE" == darwin* ]];then
+	uv run --directory ~/code/smolvla_mujoco mjpython -m src.master_dataset.script_master
+elif [[ "$OSTYPE" == linux* ]];then
+	uv run python -m src.sim_mujoco
+fi

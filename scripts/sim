@@ -2,10 +2,7 @@
 
 
 if [[ "$OSTYPE" == darwin* ]];then
-	uv run mjpython -m src.sim_mujoco
+	uv run --directory ~/code/smolvla_mujoco mjpython -m src.sim_mujoco
 elif [[ "$OSTYPE" == linux* ]];then
 	uv run python -m src.sim_mujoco
 fi
-=======
-uv run mjpython -m src.sim_mujoco
->>>>>>> origin/main
