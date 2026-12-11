@@ -92,3 +92,53 @@ WARNING Thu Dec 10 21:14:38 2026: Attaching a spec with an empty prefix may prev
 
 WARNING Thu Dec 10 21:14:51 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
 
+WARNING Fri Dec 11 15:22:43 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Fri Dec 11 15:23:18 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Fri Dec 11 15:24:21 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Fri Dec 11 15:24:30 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Fri Dec 11 15:24:37 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Fri Dec 11 15:25:16 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Fri Dec 11 15:41:32 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Fri Dec 11 15:53:27 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Fri Dec 11 15:54:13 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Fri Dec 11 15:58:12 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Fri Dec 11 15:58:18 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Fri Dec 11 15:59:29 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Fri Dec 11 15:59:36 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Fri Dec 11 16:01:55 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Fri Dec 11 16:02:01 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Fri Dec 11 16:04:56 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Fri Dec 11 16:05:26 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Fri Dec 11 16:12:06 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Fri Dec 11 16:19:55 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Fri Dec 11 16:27:34 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Fri Dec 11 17:43:08 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Fri Dec 11 17:43:34 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Fri Dec 11 17:44:23 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Fri Dec 11 17:46:41 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+
+WARNING Fri Dec 11 17:47:58 2026: Attaching a spec with an empty prefix may prevent the model from being saved correctly.
+

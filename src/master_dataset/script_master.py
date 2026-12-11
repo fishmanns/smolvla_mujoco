@@ -28,12 +28,14 @@ class scriptMaster:
 
     CUBE_BODIES = ["red cube", "green cube", "blue cube", "yellow cube"]
 
+    GRASPER = 30
+
     def __init__(self, env: SO101Env)-> None:
         self.env = env
         self.reset()
         self.world = env._world
-        self.mjmodel = self.world.model
-        self.mjdata = self.world.data
+        self.mjmodel: MjModel = self.world.model
+        self.mjdata: MjData = self.world.data
         self.ikdata = mujoco.MjData(self.mjmodel)
 
         self.cube_idx = self.world.cube_bodies
@@ -47,23 +49,31 @@ class scriptMaster:
         self.ee_pos = None
         self.ee_rot = None
 
+        self.tcp_id = mujoco.mj_name2id(
+            self.mjmodel,
+            mujoco.mjtObj.mjOBJ_SITE,
+            "gripperframe"
+        )
+
         self.joint_pos = None
 
         self.act_list: list = []
 
-    def getCubePos(self, cube_id)-> (np.ndarray, np.ndarray):
+        self.ik_step = 15
+        self.hold_step = 5
+
+    def getCubePos(self, cube_id)-> tuple[np.ndarray, np.ndarray]:
         return self.mjdata.xpos[cube_id].copy(), self.mjdata.xmat[cube_id].copy()
 
     def scriptEpisode(self, cube_id)-> None:
         cube_pos, cube_rot = self.getCubePos(cube_id)
-        cube_rot = cube_rot.reshape((3, 3))
 
         self.getEndPos()
         self.getJointPos()
 
         ## step.1 hover 悬垂于正上方
         hover_pos = cube_pos.copy()
-        hover_pos[2] += 0.15
+        hover_pos[2] += 0.052
 
         joint_pos_target, success, pos_err, rot_err, iteration = self.solveIK(hover_pos, np.eye(3))
 
@@ -72,7 +82,20 @@ class scriptMaster:
                 f"IK failed: pos_error={pos_err:.6f}, rot_err={rot_err:.6f}, iterations={iteration}"
             )
 
-        self.act_list.append(np.append(np.rad2deg(joint_pos_target), 0))
+        joint_pos_target = np.rad2deg(joint_pos_target)
+
+        if self.act_list:
+            prev = self.act_list[-1]
+        else:
+            prev = np.append(np.rad2deg(self.joint_pos), self.GRASPER)
+
+        for i in range(1, self.ik_step + 1):  # 关节空间线性插值
+            a = i / self.ik_step
+            self.act_list.append(prev + (np.append(joint_pos_target, self.GRASPER) - prev) * a)
+        for _ in range(self.hold_step):  # 驻留
+            self.act_list.append(np.append(joint_pos_target, self.GRASPER))
+        
+
 
         # self.act_list.append(np.append(np.rad2deg(joint_pos_target), 100))
         #
@@ -177,8 +200,8 @@ class scriptMaster:
             )
 
             # 当前末端位置和旋转矩阵
-            current_pos = self.ikdata.xpos[
-                self.ee_id
+            current_pos = self.ikdata.site_xpos[
+                self.tcp_id
             ].copy()
 
             current_rot = self.ikdata.xmat[
@@ -213,12 +236,12 @@ class scriptMaster:
                 )
 
             # 计算位置和旋转 Jacobian
-            mujoco.mj_jacBody(
+            mujoco.mj_jacSite(
                 self.mjmodel,
                 self.ikdata,
                 jacp,
                 jacr,
-                self.ee_id,
+                self.tcp_id,
             )
 
             # 只提取五个机械臂关节对应的列
@@ -284,6 +307,7 @@ class scriptMaster:
 
     def reset(self)-> None:
         self.env.reset()
+        self.act_list = []
 
 
 if  __name__ == "__main__":
@@ -292,16 +316,15 @@ if  __name__ == "__main__":
     env_list = getEnv()
     env: SO101Env = env_list.envs[0]
     master = scriptMaster(env)
-    act_list = master.act_list
-    master.scriptEpisode(master.CUBE_DICT["blue cube"])
-    master.scriptEpisode(master.CUBE_DICT["yellow cube"])
-    master.scriptEpisode(master.CUBE_DICT["red cube"])
-    master.scriptEpisode(master.CUBE_DICT["green cube"])
 
     if not DEBUG_MODE:
         with mujoco.viewer.launch_passive(master.mjmodel, master.mjdata) as viewer:
             while viewer.is_running():
-                for action in act_list:
-                    for _ in range(30):
+                master.reset()
+                master.scriptEpisode(master.CUBE_DICT["blue cube"])
+                master.scriptEpisode(master.CUBE_DICT["red cube"])
+                master.scriptEpisode(master.CUBE_DICT["green cube"])
+                master.scriptEpisode(master.CUBE_DICT["yellow cube"])
+                for action in master.act_list:
                         env.step(action)
                         viewer.sync()

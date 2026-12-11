@@ -66,19 +66,19 @@
 
     <site name="so101_mount" pos="0 0 0"/>
 
-    <body name="red_cube" pos="0.23 0 0.015">
+    <body name="red_cube" pos="0.19 -0.07 0.015">
       <freejoint/>
       <geom class="cube" material="red_wood"/>
     </body>
-    <body name="green_cube" pos="0.23 0 0.015">
+    <body name="green_cube" pos="0.19 -0.07 0.015">
       <freejoint/>
       <geom class="cube" material="green_wood"/>
     </body>
-    <body name="blue_cube" pos="0.23 0 0.015">
+    <body name="blue_cube" pos="0.19 -0.07 0.015">
       <freejoint/>
       <geom class="cube" material="blue_wood"/>
     </body>
-    <body name="yellow_cube" pos="0.23 0 0.015">
+    <body name="yellow_cube" pos="0.19 -0.07 0.015">
       <freejoint/>
       <geom class="cube" material="yellow_wood"/>
     </body>
