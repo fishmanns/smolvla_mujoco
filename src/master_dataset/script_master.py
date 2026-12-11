@@ -1,4 +1,4 @@
-import mujoco
+import mujoco.viewer
 import time
 
 from ..world import WORLD_PATH
