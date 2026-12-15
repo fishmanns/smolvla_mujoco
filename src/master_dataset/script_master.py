@@ -1,5 +1,4 @@
 import mujoco.viewer
-import time
 
 from ..world import WORLD_PATH
 from ..world.env import _World, SO101Env

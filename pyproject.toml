@@ -15,7 +15,6 @@ dependencies = [
     "numpy>=2.2.6",
     "pybind11-stubgen>=3.0.0",
     "pygame>=2.6.1",
-    "pyrefly>=0.60.0",
     "pyyaml>=6.0.3",
     "swig>=4.5.0",
     "sympy>=1.14.0",
