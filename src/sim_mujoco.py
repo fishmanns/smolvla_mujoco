@@ -1,7 +1,8 @@
 import mujoco.viewer
 from numpy import random
 from lerobot.envs import make_env
-from mujoco import MjData, MjModel, viewer
+from mujoco import MjData, MjModel
+import mujoco.viewer
 from .world.env import _World, SO101Env
 
 

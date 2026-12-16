@@ -33,7 +33,9 @@ class scriptMaster:
     def __init__(self, env: SO101Env)-> None:
         self.env = env
         self.reset()
-        self.world = env._world
+        self.world: _World | None = env._world
+
+        assert self.world is not None
         self.mjmodel: MjModel = self.world.model
         self.mjdata: MjData = self.world.data
         self.ikdata = mujoco.MjData(self.mjmodel)

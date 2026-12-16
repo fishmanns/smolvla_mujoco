@@ -13,6 +13,7 @@ dependencies = [
     "matplotlib==3.10.9",
     "mujoco>=3.14.0",
     "numpy>=2.2.6",
+    "pybind11-stubgen>=3.0.0",
     "pygame>=2.6.1",
     "pyrefly>=0.60.0",
     "pyyaml>=6.0.3",
@@ -23,3 +24,7 @@ dependencies = [
     "torchvision>=0.29.0",
 ]
 
+[tool.pyright]
+venvPath = "."
+venv = ".venv"
+stubPath = "./typings"
