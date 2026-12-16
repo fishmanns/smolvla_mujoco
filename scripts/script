@@ -1,6 +1,6 @@
 #!/bin/zsh
 
-uv run --directory ~/code/smolvla_mujoco mjpython -m src.master_dataset.script_dataset --episodes 150 --repo-id BabaOriley/so101_tabletop_sim --push
+uv run --directory ~/code/smolvla_mujoco mjpython -m src.master_dataset.script_dataset --episodes 100 --repo-id BabaOriley/so101_tabletop_sim --push
 
 osascript -e 'tell app "System Events" to shut down'
 
