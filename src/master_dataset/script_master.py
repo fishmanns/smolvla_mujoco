@@ -28,7 +28,13 @@ class scriptMaster:
 
     CUBE_BODIES = ["red cube", "green cube", "blue cube", "yellow cube"]
 
-    GRASPER = 30
+    # 夹爪开合（env 单位 0-100，0 = 闭合，100 = 张开）
+    GRIPPER_OPEN = 30    # 两爪间隙约 48mm，对 30mm 的方块两侧各留约 9mm
+    GRIPPER_CLOSED = 0   # 闭合到间隙约 3mm，靠位置控制把方块夹紧
+
+    # gripperframe 相对"方块应处位置"的偏移：夹爪沿 x 开合，固定爪在 body x = -8.1mm，
+    # 方块贴到固定爪上时中心在 body x = 6.9mm，而 gripperframe 在 x = 12mm
+    TCP_OFFSET = np.array([-0.0038, 0.0, 0.0])
 
     def __init__(self, env: SO101Env)-> None:
         self.env = env
@@ -61,64 +67,82 @@ class scriptMaster:
 
         self.act_list: list = []
 
-        self.ik_step = 15
-        self.hold_step = 5
-
     def getCubePos(self, cube_id)-> tuple[np.ndarray, np.ndarray]:
         return self.mjdata.xpos[cube_id].copy(), self.mjdata.xmat[cube_id].copy()
 
     def scriptEpisode(self, cube_id)-> None:
-        cube_pos, cube_rot = self.getCubePos(cube_id)
+        """生成"抓起一个方块放进绿盒子"的完整动作序列，追加到 self.act_list。
+
+        阶段顺序：hover -> descend -> grasp -> lift -> transport -> lower -> release -> retreat
+        每个阶段由 appendPhase 完成：IK 求关节目标 -> 关节空间线性插值 -> 到位后驻留。
+        """
+        cube_pos, _ = self.getCubePos(cube_id)
+        box_pos = self.mjdata.xpos[self.world.box_body].copy()
 
         self.getEndPos()
         self.getJointPos()
 
-        ## step.1 hover 悬垂于正上方
-        hover_pos = cube_pos.copy()
-        hover_pos[2] += 0.052
+        # 所有 TCP 目标都带同一个偏移，使方块落在两爪之间且贴近固定爪
+        cube_target = cube_pos + self.TCP_OFFSET
+        box_target = box_pos + self.TCP_OFFSET
 
-        joint_pos_target, success, pos_err, rot_err, iteration = self.solveIK(hover_pos, np.eye(3))
+        ## step.1 hover 悬垂于方块正上方 5.2cm，夹爪张开，给下探留出余量
+        self.appendPhase("hover", cube_target + np.array([0.0, 0.0, 0.052]), self.GRIPPER_OPEN, n_move=30, n_hold=5)
+
+        ## step.2 descend 竖直下探到方块中心高度，夹爪保持张开，让两爪跨在方块两侧
+        self.appendPhase("descend", cube_target, self.GRIPPER_OPEN, n_move=20, n_hold=5)
+
+        ## step.3 grasp 位置不动，夹爪闭合夹紧方块；多驻留几拍等夹爪到位
+        self.appendPhase("grasp", cube_target, self.GRIPPER_CLOSED, n_move=10, n_hold=15)
+
+        ## step.4 lift 夹着方块竖直抬升 6cm 脱离桌面（再高 wrist_flex 会超出 ±95° 限位）
+        self.appendPhase("lift", cube_target + np.array([0.0, 0.0, 0.06]), self.GRIPPER_CLOSED, n_move=20, n_hold=5)
+
+        ## step.5 transport 平移到绿盒子正上方 z+6.5cm：方块底面约 5cm，高于 3.5cm 的盒壁
+        self.appendPhase("transport", box_target + np.array([0.0, 0.0, 0.065]), self.GRIPPER_CLOSED, n_move=35, n_hold=5)
+
+        ## step.6 lower 下放到盒口高度：方块底面约 4.5cm，仍高于盒壁
+        self.appendPhase("lower", box_target + np.array([0.0, 0.0, 0.06]), self.GRIPPER_CLOSED, n_move=20, n_hold=5)
+
+        ## step.7 release 位置不动，夹爪张开，方块落入盒中
+        self.appendPhase("release", box_target + np.array([0.0, 0.0, 0.06]), self.GRIPPER_OPEN, n_move=10, n_hold=12)
+
+        ## step.8 retreat 抬回 z+6.5cm 离开盒子，为抓下一个方块让出空间
+        self.appendPhase("retreat", box_target + np.array([0.0, 0.0, 0.065]), self.GRIPPER_OPEN, n_move=20, n_hold=0)
+
+    def appendPhase(
+            self,
+            name: str,
+            tcp_target: np.ndarray,
+            gripper: float,
+            n_move: int,
+            n_hold: int = 0,
+    ) -> None:
+        """追加一个阶段的动作：IK 求关节目标 -> 关节空间线性插值 n_move 步 -> 原地驻留 n_hold 步。
+
+        关节与夹爪同步插值；IK 以上一阶段的终点为初值，保证相邻阶段的解连续、不跳变。
+        目标姿态固定为单位阵：夹爪竖直向下，两爪沿世界 x 轴开合（方块默认无偏航）。
+        """
+        joint_pos_target, success, pos_err, rot_err, iteration = self.solveIK(
+            tcp_target, np.eye(3), max_iter=300
+        )
 
         if not success:
             raise RuntimeError(
-                f"IK failed: pos_error={pos_err:.6f}, rot_err={rot_err:.6f}, iterations={iteration}"
+                f"IK failed at {name}: pos_error={pos_err:.6f}, rot_err={rot_err:.6f}, iterations={iteration}"
             )
 
-        joint_pos_target = np.rad2deg(joint_pos_target)
+        target = np.append(np.rad2deg(joint_pos_target), gripper)
+        # 插值起点：已有动作则接着上一阶段末尾，否则取当前实测状态
+        prev = self.act_list[-1] if self.act_list else self.world.joint_state()
 
-        if self.act_list:
-            prev = self.act_list[-1]
-        else:
-            prev = np.append(np.rad2deg(self.joint_pos), self.GRASPER)
+        for i in range(1, n_move + 1):  # 关节空间线性插值
+            a = i / n_move
+            self.act_list.append(prev + (target - prev) * a)
+        for _ in range(n_hold):  # 驻留
+            self.act_list.append(target.copy())
 
-        for i in range(1, self.ik_step + 1):  # 关节空间线性插值
-            a = i / self.ik_step
-            self.act_list.append(prev + (np.append(joint_pos_target, self.GRASPER) - prev) * a)
-        for _ in range(self.hold_step):  # 驻留
-            self.act_list.append(np.append(joint_pos_target, self.GRASPER))
-        
-
-
-        # self.act_list.append(np.append(np.rad2deg(joint_pos_target), 100))
-        #
-        # ## step.2 grasp
-        #
-        # self.getEndPos()
-        # self.getJointPos()
-        #
-        # grasp_pos = cube_pos.copy()
-        # joint_pos_target, success, pos_err, rot_err, iteration = self.solveIK(grasp_pos, cube_rot)
-        #
-        # if not success:
-        #     raise RuntimeError(
-        #         f"IK failed: pos_error={pos_err:.6f}, rot_err={rot_err:.6f}, iterations={iteration}"
-        #     )
-        #
-        # self.act_list.append(np.append(np.rad2deg(joint_pos_target), 100))
-
-        ## step.3 transport
-
-        ## step.4 place
+        self.joint_pos = joint_pos_target  # 下一阶段 IK 的初值
 
     def solveIK(
             self,
@@ -323,10 +347,9 @@ if  __name__ == "__main__":
         with mujoco.viewer.launch_passive(master.mjmodel, master.mjdata) as viewer:
             while viewer.is_running():
                 master.reset()
-                master.scriptEpisode(master.CUBE_DICT["blue cube"])
-                master.scriptEpisode(master.CUBE_DICT["red cube"])
-                master.scriptEpisode(master.CUBE_DICT["green cube"])
-                master.scriptEpisode(master.CUBE_DICT["yellow cube"])
+                cube = input("Select Cube: ")
+                cube += " cube"
+                master.scriptEpisode(master.CUBE_DICT[cube])
                 for action in master.act_list:
                         env.step(action)
                         viewer.sync()
